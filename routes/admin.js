@@ -1,87 +1,32 @@
 import express from "express";
 import jwt from "jsonwebtoken";
-import Product from "../models/Product.js";
+import {
+  adminLogin,
+  createProduct,
+  deleteProduct
+} from "../controllers/adminController.js";
 
 const router = express.Router();
 
-/* ───── ADMIN LOGIN ───── */
-router.post("/login", (req, res) => {
-  const { password } = req.body;
+/* ───── AUTH MIDDLEWARE ───── */
+const authenticateAdmin = (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header) return res.sendStatus(401);
 
-  if (!password) {
-    return res.status(400).json({ message: "Password required" });
-  }
-
-  if (password !== process.env.ADMIN_PASSWORD) {
-    return res.status(401).json({ message: "Invalid password" });
-  }
-
-  const token = jwt.sign(
-    { role: "admin" },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-
-  res.json({ token });
-});
-
-/* ───── ADMIN AUTH MIDDLEWARE ───── */
-const requireAdmin = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    return res.status(401).json({ message: "No token provided" });
-  }
-
-  const token = authHeader.split(" ")[1];
+  const token = header.split(" ")[1];
+  if (!token) return res.sendStatus(401);
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded.role !== "admin") {
-      return res.status(403).json({ message: "Forbidden" });
-    }
+    jwt.verify(token, process.env.JWT_SECRET);
     next();
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
+  } catch {
+    res.sendStatus(403);
   }
 };
 
-/* ───── CREATE PRODUCT ───── */
-router.post("/products", requireAdmin, async (req, res) => {
-  try {
-    const { slug, title, description, telegramLink } = req.body;
-
-    if (!slug || !title || !telegramLink) {
-      return res.status(400).json({ message: "Missing fields" });
-    }
-
-    const product = await Product.create({
-      slug,
-      title,
-      description,
-      telegramLink,
-      active: true
-    });
-
-    res.json(product);
-  } catch (err) {
-    console.error("Create product error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-/* ───── DELETE PRODUCT ───── */
-router.delete("/products/:slug", requireAdmin, async (req, res) => {
-  try {
-    const { slug } = req.params;
-
-    await Product.deleteOne({ slug });
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error("Delete product error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
+/* ───── ROUTES ───── */
+router.post("/login", adminLogin);
+router.post("/products", authenticateAdmin, createProduct);
+router.delete("/products/:slug", authenticateAdmin, deleteProduct);
 
 export default router;

@@ -20,6 +20,10 @@ const productSchema = new mongoose.Schema(
       required: true,
       trim: true
     },
+    blog: {
+      type: String, // HTML or Markdown
+      required: true
+    },
 
     telegramLink: {
       type: String,
