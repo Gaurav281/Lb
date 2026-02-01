@@ -34,6 +34,20 @@ const productSchema = new mongoose.Schema(
       type: [String],
       default: []
     },
+    category: {
+      type: String,
+      required: true,
+      enum: [
+        "Gate",
+        "Growth",
+        "Entertainment",
+        "Education",
+        "Tools",
+        "Resources",
+        "Marketing"
+      ]
+    },
+
 
     price: {
       type: Number,
