@@ -16,7 +16,7 @@ const app = express();
 
 // Middleware
 const allowedOrigins = [
-  "https://www.helpgate.vercel.app",
+  "https://helpgate.vercel.app",
   "http://localhost:5173", // Vite
 ];
 
