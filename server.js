@@ -8,17 +8,37 @@ import productRoutes from "./routes/productRoutes.js";
 import unlockRoutes from "./routes/unlockRoutes.js";
 import rateLimiter from "./middleware/rateLimiter.js";
 import adminRoutes from './routes/admin.js';
-
+import originCheck from "./middleware/originCheck.js";
 
 dotenv.config();
 connectDB();
 const app = express();
 
 // Middleware
+const allowedOrigins = [
+  "https://www.helpgate.vercel.app",
+  "http://localhost:5173", // Vite
+];
+
 app.use(cors({
-  origin: "*",
+  origin: function (origin, callback) {
+    // Allow requests with no origin (Postman, curl) ONLY if you want
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
   methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true
 }));
+
+
+app.use(originCheck);
+
+
 
 app.use(express.json());
 app.use(helmet());
